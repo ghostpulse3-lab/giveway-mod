@@ -1,34 +1,15 @@
-name: Build GhostPulse
-on:
-  push:
-    paths: ['*.zip']
-  workflow_dispatch:
+name: unzip-build
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract ZIP
-        run: |
-          shopt -s nullglob
-          zips=(*.zip)
-          [ ${#zips[@]} -eq 1 ] || { echo "::error::Keep exactly one .zip in the repository root (found ${#zips[@]})"; exit 1; }
-          unzip -q "${zips[0]}" -d extracted
-          f=$(find extracted -name settings.gradle -not -path '*/__MACOSX/*' | head -n1)
-          [ -n "$f" ] || { echo "::error::No settings.gradle found in the ZIP"; exit 1; }
-          echo "PROJECT=$(dirname "$f")" >> "$GITHUB_ENV"
+      - run: unzip -o '*.zip' -d project
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+        with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 9.2.1
-      - name: Build
-        working-directory: ${{ env.PROJECT }}
-        run: gradle build --no-daemon --stacktrace
+        with: { gradle-version: 9.2.1 }
+      - run: gradle build -p project
       - uses: actions/upload-artifact@v4
-        with:
-          name: GhostPulse-Giveaway-Mod
-          path: ${{ env.PROJECT }}/build/libs/*.jar
-          if-no-files-found: error
+        with: { name: GhostPulse_Auctions, path: project/build/libs/*.jar }
